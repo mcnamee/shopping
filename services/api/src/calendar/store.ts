@@ -78,7 +78,11 @@ export class CalendarFeedStore {
             },
             // Lost a race with another regenerate: re-read and go again.
             ...(old
-              ? { condition: '#hash = :old', names: { '#hash': 'hash' }, values: { ':old': old.hash } }
+              ? {
+                  condition: '#hash = :old',
+                  names: { '#hash': 'hash' },
+                  values: { ':old': old.hash },
+                }
               : { condition: 'attribute_not_exists(pk)' }),
           },
           ...(old ? [{ delete: lookupKey(old.hash) }] : []),
