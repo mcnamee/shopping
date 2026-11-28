@@ -61,6 +61,7 @@ export default defineConfig(({ command, mode }) => {
             /^\/oauth\//,
             /^\/\.well-known\//,
             /^\/mcp/,
+            /^\/cal\//,
           ],
           globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest}'],
         },

@@ -14,6 +14,7 @@ import { TemplatesPage } from './templates/TemplatesPage';
 import { AppLayout } from './routes/AppLayout';
 import { ConnectPage } from './routes/ConnectPage';
 import { ConnectedAppsPage } from './settings/ConnectedAppsPage';
+import { CalendarFeedPage } from './settings/CalendarFeedPage';
 import { ShortcutsPage } from './settings/ShortcutsPage';
 import { ForgotPasswordPage } from './routes/ForgotPasswordPage';
 import { NewPasswordPage } from './routes/NewPasswordPage';
@@ -75,6 +76,7 @@ export function AppRoutes() {
         <Route path="/settings/units" element={<UnitsPage />} />
         <Route path="/settings/connected-apps" element={<ConnectedAppsPage />} />
         <Route path="/settings/shortcuts" element={<ShortcutsPage />} />
+        <Route path="/settings/calendar-feed" element={<CalendarFeedPage />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
