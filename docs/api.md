@@ -188,3 +188,16 @@ Public endpoints (no Cognito authoriser; the Lambda checks `Authorization: Beare
 | OAuth client | `OAUTHCLIENT#<clientId>` | `CLIENT` (`ttl` until first authorised) |
 | Pending request / code / token | `OAUTHREQ#<id>` / `OAUTHCODE#<sha256>` / `OAUTHTOKEN#<sha256>` | `REQUEST` / `CODE` / `TOKEN` (`ttl`) |
 | OAuth rate counter | `OAUTHRL#<REG\|MCP>#<key>` | `<window>` (`ttl`) |
+
+## Calendar feed (meal plan, iCalendar)
+Decisions D-129 to D-131; server: `services/api/src/calendar/`, builder: `packages/core/src/ics.ts`; mock: `apps/web/src/api/mock-stage4.ts`; user steps: `docs/RECIPES.md`.
+
+SPA endpoints (Cognito ID token), one feed per household:
+
+| Method and path | Response |
+|---|---|
+| GET `/calendar-feed` | `{ exists, createdAt \| null, lastFetchedAt \| null }` (never the link; last fetched written at most every 15 min) |
+| POST `/calendar-feed` | 201 `{ url, webcalUrl, feed }`. Creates, or regenerates (the old link 404s immediately). `url` is `https://<origin>/cal/cal_<43 base64url>.ics`, returned **once**; only its SHA-256 is stored |
+| DELETE `/calendar-feed` | 204 (idempotent). The link 404s |
+
+Public endpoint (no authoriser; the secret in the path is the credential): `GET /cal/{secret}.ics` (also `HEAD`) returns `text/calendar; charset=utf-8` with `Cache-Control: private, max-age=900`: the household's plan from 14 days ago to 8 weeks ahead (one-offs, recurring occurrences, minus skips), `TZID=Australia/Sydney` with VTIMEZONE, all-day when no meal. Unknown, revoked or malformed secrets are 404 (JSON, not 401). 60 fetches per hour per feed, then 429 with `Retry-After: 3600`. CloudFront `/cal/*` is uncached and goes straight to the API.

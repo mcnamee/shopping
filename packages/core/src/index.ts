@@ -18,3 +18,4 @@ export * from './ingredients';
 export * from './ingredient-match';
 export * from './meal-plan';
 export * from './meal-plan-recurring';
+export * from './ics';

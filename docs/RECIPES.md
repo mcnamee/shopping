@@ -25,3 +25,9 @@ Recipes > Plan > **Recurring meals** (pushed screen, back button) lists repeatin
 - **On the plan:** recurring meals show with a small repeat icon. Tap one to open the recipe, **Skip this week** (Undo in the toast), **Change this week only** (skips it and adds a normal entry you can edit) or **Edit recurring meal**.
 - **Make this recurring:** in any normal entry's sheet, prefilled from its day, meal and recipe.
 - "Add ingredients for these 7 days" includes recurring meals (not skipped ones). Decisions D-124 to D-128.
+
+### Calendar feed (see your plan in your phone's calendar)
+Settings > **Calendar feed** > **Create calendar link**. Meals from two weeks ago to eight weeks ahead (including recurring ones, minus skipped days) appear in a calendar called **Trolley meals**: breakfast 7am, lunch 12pm and dinner 6pm for an hour each (Sydney time, so AEDT in summer and AEST in winter), and entries with no meal as all-day. Recipe events link back to the recipe.
+- **iPhone:** tap **Add to iPhone Calendar** on the page, or Settings > Calendar > Accounts > Add Account > Other > Add Subscribed Calendar, and paste the `webcal://` link.
+- **Google Calendar:** on a computer, Other calendars **+** > **From URL**, paste the `https://` link. Google can take hours to refresh.
+- The link is shown only once. Anyone with it can see your plan, so don't share it. **Regenerate** makes a new link (the old one stops working); **Turn off** deletes it. Calendar apps refresh on their own schedule (about hourly at best). Decisions D-129 to D-131.

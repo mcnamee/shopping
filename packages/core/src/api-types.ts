@@ -586,3 +586,22 @@ export interface QuickResponse {
   spoken: string;
   added?: Array<{ name: string; qty: number; unit: string }>;
 }
+
+// ------------------------------------------------------------------ Calendar feed
+
+/** GET /api/calendar-feed. The secret link is never returned again after creation. */
+export interface CalendarFeedStatus {
+  exists: boolean;
+  createdAt: string | null;
+  /** Written at most every 15 minutes; null = never fetched. */
+  lastFetchedAt: string | null;
+}
+
+/** POST /api/calendar-feed (create or regenerate). `url` is shown once. */
+export interface CreateCalendarFeedResponse {
+  /** `https://<origin>/cal/<secret>.ics` */
+  url: string;
+  /** Same link with the `webcal://` scheme. */
+  webcalUrl: string;
+  feed: CalendarFeedStatus;
+}

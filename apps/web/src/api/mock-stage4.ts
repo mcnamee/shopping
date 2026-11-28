@@ -45,6 +45,7 @@ const REQUESTS: Record<string, { clientName: string; redirectUri: string }> = {
 interface State {
   apps: Record<string, ConnectedApp[]>;
   shortcutKeys?: Record<string, ShortcutKey[]>;
+  calendarFeeds?: Record<string, { createdAt: string; lastFetchedAt: string | null }>;
 }
 
 let memory: State = { apps: {} };
@@ -77,7 +78,7 @@ function save(): void {
 
 /** Test helper: forget all Stage 4 mock state. */
 export function resetMockStage4(): void {
-  memory = { apps: {}, shortcutKeys: {} };
+  memory = { apps: {}, shortcutKeys: {}, calendarFeeds: {} };
   try {
     storage()?.removeItem(MOCK_STAGE4_KEY);
   } catch {
@@ -206,6 +207,35 @@ export function createStage4MockRoutes() {
       const next = all.filter((k) => k.keyId !== params.keyId);
       if (next.length === all.length) return notFound();
       (state.shortcutKeys ??= {})[householdId] = next;
+      save();
+      return json(204, null);
+    }),
+    'GET /api/calendar-feed': authed(({ householdId }) => {
+      const f = load().calendarFeeds?.[householdId];
+      return json(
+        200,
+        f
+          ? { exists: true, createdAt: f.createdAt, lastFetchedAt: f.lastFetchedAt }
+          : { exists: false, createdAt: null, lastFetchedAt: null },
+      );
+    }),
+    'POST /api/calendar-feed': authed(({ householdId }) => {
+      const feed = { createdAt: new Date().toISOString(), lastFetchedAt: null };
+      (load().calendarFeeds ??= {})[householdId] = feed;
+      save();
+      const secret = `cal_${crypto.randomUUID().replace(/-/g, '')}${'MockCal0'.repeat(2)}abc`;
+      const url = `${globalThis.location?.origin ?? 'https://trolley.example.com'}/cal/${secret}.ics`;
+      return json(201, {
+        url,
+        webcalUrl: url.replace(/^https?:/, 'webcal:'),
+        feed: { exists: true, ...feed },
+      });
+    }),
+    'DELETE /api/calendar-feed': authed(({ householdId }) => {
+      const state = load();
+      state.calendarFeeds = Object.fromEntries(
+        Object.entries(state.calendarFeeds ?? {}).filter(([hh]) => hh !== householdId),
+      );
       save();
       return json(204, null);
     }),

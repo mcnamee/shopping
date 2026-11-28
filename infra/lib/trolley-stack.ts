@@ -354,6 +354,12 @@ export class TrolleyStack extends Stack {
     ] as const) {
       httpApi.addRoutes({ path: routePath, methods: [method], integration });
     }
+    // Meal-plan calendar feed (D-129): calendar apps cannot send tokens, so the feed is public at
+    // the gateway and the Lambda checks the unguessable secret in the path (unknown = 404).
+    // Must match services/api/src/calendar/routes.ts.
+    for (const method of [GET, apigw.HttpMethod.HEAD]) {
+      httpApi.addRoutes({ path: '/cal/{file}', methods: [method], integration });
+    }
     const authedRoutes: Array<[string, apigw.HttpMethod]> = [
       ['/api/me', GET],
       ['/api/products/search', GET],
@@ -427,6 +433,10 @@ export class TrolleyStack extends Stack {
       ['/api/shortcut-keys', POST],
       ['/api/shortcut-keys', GET],
       ['/api/shortcut-keys/{keyId}', DELETE],
+      // Calendar feed link management (SPA).
+      ['/api/calendar-feed', GET],
+      ['/api/calendar-feed', POST],
+      ['/api/calendar-feed', DELETE],
     ];
     for (const [routePath, method] of authedRoutes) {
       httpApi.addRoutes({
@@ -652,6 +662,8 @@ export class TrolleyStack extends Stack {
         ...Object.fromEntries(
           ['/api/*', '/mcp', '/oauth/*', '/.well-known/*'].map((pattern) => [pattern, apiBehavior]),
         ),
+        // Calendar feed (D-129): the same uncached API origin, GET/HEAD only, no SPA rewrite.
+        '/cal/*': { ...apiBehavior, allowedMethods: cloudfront.AllowedMethods.ALLOW_GET_HEAD },
         // Recipe photos (D-105): private bucket via OAC, same origin as the app. Keys are
         // unique and never rewritten, so they cache for a year (objects carry the same
         // Cache-Control); GET/HEAD only, no SPA rewrite.

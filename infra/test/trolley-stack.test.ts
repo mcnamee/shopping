@@ -190,6 +190,52 @@ describe('TrolleyStack', () => {
     }
   });
 
+  it('serves the calendar feed publicly at /cal/{file} and keeps its management routes behind JWT (D-129)', () => {
+    for (const routeKey of ['GET /cal/{file}', 'HEAD /cal/{file}']) {
+      template.hasResourceProperties('AWS::ApiGatewayV2::Route', {
+        RouteKey: routeKey,
+        AuthorizationType: 'NONE',
+      });
+    }
+    for (const routeKey of [
+      'GET /api/calendar-feed',
+      'POST /api/calendar-feed',
+      'DELETE /api/calendar-feed',
+    ]) {
+      template.hasResourceProperties('AWS::ApiGatewayV2::Route', {
+        RouteKey: routeKey,
+        AuthorizationType: 'JWT',
+        AuthorizerId: Match.anyValue(),
+      });
+    }
+    // The only other public non-/api routes are the Stage 4 OAuth/MCP ones.
+    const publicCal = Object.values(template.findResources('AWS::ApiGatewayV2::Route'))
+      .map((r) => (r as Resource).Properties)
+      .filter((p) => String(p.RouteKey).includes(' /cal/'))
+      .map((p) => p.RouteKey as string)
+      .sort();
+    expect(publicCal).toEqual(['GET /cal/{file}', 'HEAD /cal/{file}']);
+  });
+
+  it('sends /cal/* to the API origin uncached, GET/HEAD only, with no SPA rewrite (D-129)', () => {
+    const dist = Object.values(
+      template.findResources('AWS::CloudFront::Distribution'),
+    )[0] as Resource;
+    const config = dist.Properties.DistributionConfig as {
+      CacheBehaviors: Array<Record<string, unknown>>;
+    };
+    const api = config.CacheBehaviors.find((b) => b.PathPattern === '/api/*');
+    const cal = config.CacheBehaviors.find((b) => b.PathPattern === '/cal/*');
+    expect(cal).toMatchObject({
+      TargetOriginId: api?.TargetOriginId,
+      AllowedMethods: ['GET', 'HEAD'],
+      CachePolicyId: '4135ea2d-6df8-44a3-9df3-4b5a84be39ad', // CachingDisabled
+      OriginRequestPolicyId: 'b689b0a8-53d0-40ab-baf2-68738e2966ac',
+      ViewerProtocolPolicy: 'https-only',
+    });
+    expect(cal?.FunctionAssociations).toBeUndefined();
+  });
+
   it('keeps a single API-wide Lambda invoke permission (policy size limit)', () => {
     const perms = Object.values(template.findResources('AWS::Lambda::Permission')).filter(
       (r) => (r as Resource).Properties.Principal === 'apigateway.amazonaws.com',

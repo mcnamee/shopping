@@ -29,6 +29,8 @@ import { createOAuthRoutes, originFromEnv, type OAuthDeps } from './oauth/routes
 import { OAuthStore } from './oauth/store';
 import { createShortcutRoutes, type ShortcutDeps } from './shortcuts/routes';
 import { ShortcutKeyStore } from './shortcuts/store';
+import { createCalendarRoutes } from './calendar/routes';
+import { CalendarFeedStore } from './calendar/store';
 
 export const baseRoutes: RouteTable = {
   'GET /api/health': {
@@ -137,6 +139,7 @@ export interface Stage4Deps {
   oauth: OAuthDeps;
   mcp: McpDeps;
   shortcuts: ShortcutDeps;
+  calendarFeeds: CalendarFeedStore;
 }
 
 /** Stage 4 dependencies (OAuth shim + MCP tools), sharing the Stage 2/3 stores. */
@@ -167,6 +170,7 @@ export function stage4DepsFor(
       callTool,
       now: stage3.now,
     },
+    calendarFeeds: new CalendarFeedStore(db),
   };
 }
 
@@ -244,6 +248,20 @@ export function createRoutes(
     ...createOAuthRoutes(() => getStage4().oauth),
     ...createMcpRoutes(() => getStage4().mcp),
     ...createShortcutRoutes(() => getStage4().shortcuts),
+    ...createCalendarRoutes(() => {
+      const s4d = getStage4();
+      const s5d = getStage5();
+      return {
+        feeds: s4d.calendarFeeds,
+        limiter: s4d.shortcuts.limiter,
+        plan: s5d.plan,
+        rules: s5d.planRules,
+        recipes: s5d.recipes,
+        origin: s4d.oauth.origin,
+        now: s5d.now,
+        ...(s4d.shortcuts.log ? { log: s4d.shortcuts.log } : {}),
+      };
+    }),
   };
 }
 

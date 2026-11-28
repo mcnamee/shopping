@@ -1,5 +1,7 @@
 import type {
   ConnectedAppsResponse,
+  CalendarFeedStatus,
+  CreateCalendarFeedResponse,
   CreateShortcutKeyResponse,
   ShortcutKeysResponse,
   OAuthConsentResponse,
@@ -206,6 +208,12 @@ export const createShortcutKey = (name: string) =>
   api.post<CreateShortcutKeyResponse>('/shortcut-keys', { name });
 export const revokeShortcutKey = (keyId: string) =>
   api.delete<undefined>(`/shortcut-keys/${enc(keyId)}`);
+
+// Meal-plan calendar feed (docs/api.md). One feed per household; POST also regenerates.
+export const getCalendarFeed = () => api.get<CalendarFeedStatus>('/calendar-feed');
+/** The link is in the response once and never again. */
+export const createCalendarFeed = () => api.post<CreateCalendarFeedResponse>('/calendar-feed', {});
+export const deleteCalendarFeed = () => api.delete<undefined>('/calendar-feed');
 
 // Stage 5 recipes (docs/api.md). 409 STALE on PUT; 409 LIMIT at 500 recipes.
 export interface RecipeFilterParams {
