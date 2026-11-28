@@ -10,8 +10,8 @@ test.describe('signed-in shell', () => {
 
   test('bottom nav has four links; the active tab carries aria-current', async ({ page }) => {
     const nav = page.getByRole('navigation', { name: 'Main' });
-    await expect(nav.getByRole('link')).toHaveText(['Lists', 'Products', 'Recipes', 'Settings']);
-    for (const name of ['Lists', 'Products', 'Recipes', 'Settings']) {
+    await expect(nav.getByRole('link')).toHaveText(['Lists', 'Products', 'Meals', 'Settings']);
+    for (const name of ['Lists', 'Products', 'Meals', 'Settings']) {
       await nav.getByRole('link', { name }).click();
       await expect(nav.getByRole('link', { name })).toHaveAttribute('aria-current', 'page');
       await expect(nav.locator('[aria-current="page"]')).toHaveCount(1);

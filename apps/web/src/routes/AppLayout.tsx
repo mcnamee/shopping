@@ -14,7 +14,7 @@ import { NoHouseholdState } from './NoHouseholdState';
 export const TABS: readonly { to: string; label: string; Icon: LucideIcon }[] = [
   { to: '/', label: 'Lists', Icon: ListChecks },
   { to: '/search', label: 'Products', Icon: LayoutGrid },
-  { to: '/recipes', label: 'Recipes', Icon: ChefHat },
+  { to: '/recipes', label: 'Meals', Icon: ChefHat },
   { to: '/settings', label: 'Settings', Icon: Settings },
 ];
 

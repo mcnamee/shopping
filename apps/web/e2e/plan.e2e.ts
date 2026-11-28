@@ -30,7 +30,7 @@ test.describe('Meal plan', () => {
     await signInToShell(page);
     await page
       .getByRole('navigation', { name: 'Main' })
-      .getByRole('link', { name: 'Recipes' })
+      .getByRole('link', { name: 'Meals' })
       .click();
     await page.getByRole('button', { name: 'Plan' }).click();
 
@@ -104,7 +104,7 @@ test.describe('Recurring meals', () => {
     await signInToShell(page);
     await page
       .getByRole('navigation', { name: 'Main' })
-      .getByRole('link', { name: 'Recipes' })
+      .getByRole('link', { name: 'Meals' })
       .click();
     await page.getByRole('button', { name: 'Plan' }).click();
     // Seeded: Pizza every Friday and Chicken wraps every 2nd Thursday show with a repeat marker.
@@ -180,7 +180,7 @@ test.describe('Add to plan date input', () => {
       await signInToShell(page);
       await page
         .getByRole('navigation', { name: 'Main' })
-        .getByRole('link', { name: 'Recipes' })
+        .getByRole('link', { name: 'Meals' })
         .click();
       await page
         .getByRole('link', { name: /Lamb curry/ })
