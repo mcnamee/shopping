@@ -78,7 +78,7 @@ export class CalendarFeedStore {
             },
             // Lost a race with another regenerate: re-read and go again.
             ...(old
-              ? { condition: 'hash = :old', values: { ':old': old.hash } }
+              ? { condition: '#hash = :old', names: { '#hash': 'hash' }, values: { ':old': old.hash } }
               : { condition: 'attribute_not_exists(pk)' }),
           },
           ...(old ? [{ delete: lookupKey(old.hash) }] : []),
@@ -112,7 +112,8 @@ export class CalendarFeedStore {
     try {
       await this.db.update(listingKey(rec.householdId), 'SET lastFetchedAt = :now', {
         condition:
-          'hash = :hash AND (attribute_not_exists(lastFetchedAt) OR lastFetchedAt < :cutoff)',
+          '#hash = :hash AND (attribute_not_exists(lastFetchedAt) OR lastFetchedAt < :cutoff)',
+        names: { '#hash': 'hash' },
         values: { ':now': nowMs, ':cutoff': nowMs - LAST_FETCHED_EVERY_MS, ':hash': rec.hash },
       });
     } catch (err) {
