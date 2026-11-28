@@ -11,7 +11,7 @@ const nav = (page: Page) => page.getByRole('navigation', { name: 'Main' });
 const ROOTS = [
   { label: 'Lists', path: '/' },
   { label: 'Products', path: '/search' },
-  { label: 'Recipes', path: '/recipes' },
+  { label: 'Meals', path: '/recipes' },
   { label: 'Settings', path: '/settings' },
 ];
 

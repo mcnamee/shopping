@@ -309,7 +309,7 @@ describe('Recipe editor', () => {
     await user.click(
       within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Delete recipe' }),
     );
-    await screen.findByRole('heading', { level: 1, name: 'Recipes' }, { timeout: 3000 });
+    await screen.findByRole('heading', { level: 1, name: 'Meals' }, { timeout: 3000 });
     const { body } = await callMock<RecipesResponse>('GET', '/recipes');
     expect(body.recipes.some((r) => r.id === current.id)).toBe(false);
   });

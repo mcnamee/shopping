@@ -48,8 +48,8 @@ test.describe('Recipes', () => {
     page,
   }) => {
     await signInToShell(page);
-    await nav(page).getByRole('link', { name: 'Recipes' }).click();
-    await expect(page.getByRole('heading', { level: 1, name: 'Recipes' })).toBeVisible();
+    await nav(page).getByRole('link', { name: 'Meals' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Meals' })).toBeVisible();
     await expect(page.getByRole('link', { name: /Lamb curry/ })).toBeVisible();
     await expectNoSeriousAxeViolations(page);
     await expectTapTargets(page);
@@ -168,7 +168,7 @@ test.describe('Recipes', () => {
     page,
   }) => {
     await signInToShell(page);
-    await nav(page).getByRole('link', { name: 'Recipes' }).click();
+    await nav(page).getByRole('link', { name: 'Meals' }).click();
     await page
       .getByTestId('mela-file-input')
       .setInputFiles(
@@ -202,7 +202,7 @@ test.describe('Recipes', () => {
   }) => {
     test.skip(!existsSync(REAL), 'real export not present');
     await signInToShell(page);
-    await nav(page).getByRole('link', { name: 'Recipes' }).click();
+    await nav(page).getByRole('link', { name: 'Meals' }).click();
     await page.getByTestId('mela-file-input').setInputFiles(REAL);
     const sheet = page.getByRole('dialog');
     await sheet.getByRole('button', { name: 'Import 1' }).click();
