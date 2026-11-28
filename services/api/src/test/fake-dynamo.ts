@@ -340,8 +340,34 @@ function assertAllUsed(input: unknown): void {
     for (const k of provided) {
       if (!used.has(k)) throw named('ValidationException', `Unused expression attribute ${k}`);
     }
+    // DynamoDB rejects reserved words used as bare attribute names (they must be #aliased).
+    // Strip functions, placeholders and operators, then check each remaining identifier.
+    const bare =
+      exprs
+        .replace(/[#:][A-Za-z0-9_]+/g, ' ')
+        .replace(
+          /\b(attribute_not_exists|attribute_exists|attribute_type|begins_with|contains|size|if_not_exists|list_append)\s*\(/gi,
+          ' (',
+        )
+        .match(/\b[A-Za-z_][A-Za-z0-9_]*\b/g) ?? [];
+    for (const word of bare) {
+      if (RESERVED.has(word.toUpperCase())) {
+        throw named(
+          'ValidationException',
+          `Attribute name is a reserved keyword; reserved keyword: ${word}`,
+        );
+      }
+    }
   }
 }
+
+/** A subset of DynamoDB reserved words that are plausible attribute names (not operators). */
+const RESERVED = new Set(
+  (
+    'COMMENT COUNT DATA DATE DAY GROUP HASH HOUR KEY LEVEL MINUTE MONTH NAME NUMBER ' +
+    'PATH ROLE SECOND SIZE SOURCE STATE STATUS TEXT TIME TIMESTAMP TTL TYPE USER VALUE YEAR'
+  ).split(' '),
+);
 
 export interface FakeDynamo {
   doc: DocSender;
