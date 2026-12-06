@@ -43,7 +43,7 @@ export const DEFAULT_ALDI_SERVICE_POINT = 'G526';
 
 const LAMBDA_BUNDLING = {
   format: OutputFormat.ESM,
-  target: 'node22',
+  target: 'node24',
   minify: true,
   sourceMap: true,
   // Runtime-provided AWS SDK v3 is used; keeps the bundle small.
@@ -220,7 +220,7 @@ export class TrolleyStack extends Stack {
       handler: 'handler',
       projectRoot: REPO_ROOT,
       depsLockFilePath: path.join(REPO_ROOT, 'package-lock.json'),
-      runtime: lambda.Runtime.NODEJS_22_X,
+      runtime: lambda.Runtime.NODEJS_24_X,
       architecture: lambda.Architecture.ARM_64,
       memorySize: 256,
       // Suggestions allow 8 s for Bedrock before falling back (D-062); API Gateway's
@@ -497,7 +497,7 @@ export class TrolleyStack extends Stack {
       handler: 'handler',
       projectRoot: REPO_ROOT,
       depsLockFilePath: path.join(REPO_ROOT, 'package-lock.json'),
-      runtime: lambda.Runtime.NODEJS_22_X,
+      runtime: lambda.Runtime.NODEJS_24_X,
       architecture: lambda.Architecture.ARM_64,
       memorySize: 512,
       timeout: Duration.minutes(15),

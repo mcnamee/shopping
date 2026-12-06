@@ -81,7 +81,7 @@ describe('Plan view', () => {
 
   it('adds a recipe from the searchable list, favourites first', async () => {
     const { user } = await openPlan();
-    await user.click(await screen.findByRole('button', { name: `Add dinner on ${day(3)}` }));
+    await user.click(await screen.findByRole('button', { name: `Add breakfast on ${day(3)}` }));
     const dialog = await screen.findByRole('dialog');
     const list = await within(dialog).findByRole(
       'radiogroup',
