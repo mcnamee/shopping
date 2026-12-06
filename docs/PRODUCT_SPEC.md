@@ -111,7 +111,7 @@ Each product has a `unitType` that drives the quantity modal:
 | Frontend | React + TypeScript + Vite, Tailwind, PWA (vite-plugin-pwa), TanStack Query | Mobile-first, fast, cheap static hosting |
 | Hosting | S3 + CloudFront (Origin Access Control) | Free-tier/flat-rate free plan covers this usage |
 | Auth | Amazon Cognito user pool (Lite tier, 10k MAU free), email username, self sign-up off; in-app login form via `aws-amplify/auth` (no Hosted UI redirect, D-012) | Managed, no servers; reliable in iOS home-screen PWA |
-| API | API Gateway HTTP API + Lambda (Node 22, TypeScript) | 1M Lambda requests/month free; HTTP API is pennies |
+| API | API Gateway HTTP API + Lambda (Node 24, TypeScript) | 1M Lambda requests/month free; HTTP API is pennies |
 | Database | DynamoDB on-demand, single table | 25 GB always free; no patching |
 | AI | Amazon Bedrock (Amazon Nova Micro, model id via CDK context, D-061) | IAM auth, no API key to manage, pay-per-token |
 | Scheduling | EventBridge Scheduler | 14M invocations/month free |

@@ -315,9 +315,9 @@ describe('TrolleyStack', () => {
     });
   });
 
-  it('runs the API on Node 22 arm64 with 256 MB and one-week logs', () => {
+  it('runs the API on Node 24 arm64 with 256 MB and one-week logs', () => {
     template.hasResourceProperties('AWS::Lambda::Function', {
-      Runtime: 'nodejs22.x',
+      Runtime: 'nodejs24.x',
       Architectures: ['arm64'],
       MemorySize: 256,
       Environment: {
@@ -438,10 +438,10 @@ describe('TrolleyStack', () => {
     expect(JSON.stringify(statements)).not.toContain('index/*');
   });
 
-  it('runs the scraper on Node 22 arm64, 512 MB, 15 min, Casey service point, no async retries', () => {
+  it('runs the scraper on Node 24 arm64, 512 MB, 15 min, Casey service point, no async retries', () => {
     const fn = functionByName(template, 'trolley-scraper');
     expect(fn.Properties).toMatchObject({
-      Runtime: 'nodejs22.x',
+      Runtime: 'nodejs24.x',
       Architectures: ['arm64'],
       MemorySize: 512,
       Timeout: 900,

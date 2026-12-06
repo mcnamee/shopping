@@ -16,7 +16,7 @@ Back to the [README](../README.md). One-off AWS/GitHub setup: [SETUP.md](SETUP.m
 
 ## Develop
 
-Requires Node 22 (`nvm use`).
+Requires Node 24 (`nvm use`); Node 22 still works for one-off CDK commands in CloudShell.
 
 ```bash
 npm ci
