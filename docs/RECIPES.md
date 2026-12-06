@@ -1,9 +1,22 @@
 # Recipes
 
+## Add a recipe from a website
+1. Meals > Recipes > **+** > **From a website**.
+2. Paste the address of a recipe page (the Paste button fills it from your clipboard) and tap **Import**. Trolley reads the page; this takes a few seconds.
+3. The recipe editor opens with the title, times, serves, ingredients, method, notes, nutrition, categories, photo and source link filled in. Nothing is saved yet: check it over, change anything, then tap **Save**. Going back discards it.
+
+Notes:
+- Ingredient and method groups ("For the sauce") become `#` headings. Sites using WP Recipe Maker (for example RecipeTin Eats) keep their groups exactly; other sites keep whatever groups they publish.
+- If you already saved a recipe from the same address you are asked to **Open existing** or **Import anyway**.
+- Pages with no machine-readable recipe are read by the same AI used for suggestions; if that cannot find a recipe either, you see "We couldn't find a recipe on that page".
+- Some sites block automated reading ("That website blocked us from reading the page"). Trolley identifies itself honestly as `TrolleyRecipeImporter` and does not pretend to be a browser, so those sites cannot be imported; type the recipe in or use Mela.
+- Limit: 30 imports per day for the household. The photo is fetched through Trolley only for half an hour after the import, resized on your phone and uploaded when you save; photos over about 4 MB are skipped.
+- Only public web pages are read; addresses inside private networks are refused. Decision D-133; API in docs/api.md.
+
 ## Import from Mela
 
 1. In Mela, select the recipes you want, then Share > Export, and save the file to Files (a `.melarecipes` file for many recipes, or a `.melarecipe` for one).
-2. In Trolley, open Recipes and tap Import from Mela (the upload icon at the top, or the button when you have no recipes yet).
+2. In Trolley, open Settings > Recipes > **Import recipes from Mela**.
 3. Pick the file. Trolley lists what it found; recipes already in Trolley are marked "Already in Trolley - will skip". Untick any you do not want, then tap Import.
 4. Wait for "Importing 12 of 40..." to finish (you can Cancel; recipes already imported stay). The summary shows how many were imported, skipped as duplicates and failed, with reasons.
 

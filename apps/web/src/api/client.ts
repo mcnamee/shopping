@@ -77,8 +77,41 @@ export function createApiClient(options: ApiClientOptions) {
     return parsed as T;
   }
 
+  /** GET a binary body (e.g. the recipe import image proxy) with the same auth and errors. */
+  async function blob(path: string, signal?: AbortSignal): Promise<Blob> {
+    if (!path.startsWith('/')) throw new Error(`API path must start with '/': ${path}`);
+    const fetchImpl = options.fetchImpl ?? globalThis.fetch.bind(globalThis);
+    const headers: Record<string, string> = {};
+    const token = await options.getIdToken();
+    if (token) headers.authorization = `Bearer ${token}`;
+    const res = await fetchImpl(`${baseUrl}${path}`, {
+      method: 'GET',
+      headers,
+      ...(signal ? { signal } : {}),
+    });
+    if (!res.ok) {
+      if (res.status === 401) unauthorisedHandler?.();
+      let parsed: unknown = undefined;
+      try {
+        parsed = JSON.parse(await res.text());
+      } catch {
+        parsed = undefined;
+      }
+      const obj =
+        typeof parsed === 'object' && parsed !== null ? (parsed as Record<string, unknown>) : {};
+      throw new ApiError(
+        res.status,
+        typeof obj.code === 'string' ? obj.code : null,
+        typeof obj.message === 'string' ? obj.message : `HTTP ${res.status}`,
+        parsed,
+      );
+    }
+    return res.blob();
+  }
+
   return {
     request,
+    blob,
     get: <T>(path: string, options?: { signal?: AbortSignal }) =>
       request<T>('GET', path, undefined, options?.signal),
     post: <T>(path: string, body?: unknown, options?: { signal?: AbortSignal }) =>

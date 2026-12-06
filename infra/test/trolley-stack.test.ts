@@ -853,6 +853,8 @@ describe('Stage 5 media', () => {
         'GET /api/recipes',
         'POST /api/recipes',
         'POST /api/recipes/photo-upload',
+        'POST /api/recipes/import-url',
+        'GET /api/recipes/import-image',
         'GET /api/recipes/{recipeId}',
         'PUT /api/recipes/{recipeId}',
         'PATCH /api/recipes/{recipeId}',

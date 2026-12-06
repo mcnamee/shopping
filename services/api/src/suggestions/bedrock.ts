@@ -34,7 +34,11 @@ export function bedrockModel(modelId: string, client?: ConverseSender): AiTextMo
         modelId,
         system: [{ text: prompt.system }],
         messages: [{ role: 'user', content: [{ text: prompt.user }] }],
-        inferenceConfig: { maxTokens: AI_MAX_TOKENS, temperature: AI_TEMPERATURE, topP: 0.9 },
+        inferenceConfig: {
+          maxTokens: prompt.maxTokens ?? AI_MAX_TOKENS,
+          temperature: AI_TEMPERATURE,
+          topP: 0.9,
+        },
       }),
       { abortSignal: signal },
     );

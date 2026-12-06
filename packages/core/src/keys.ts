@@ -127,6 +127,16 @@ export const keys = {
     assertSegment('day', day);
     return `MATCHRUNS#${day}`;
   },
+  /** Daily recipe-import counter (D-133), same shape as the other run counters. */
+  recipeImportRunsSk(day: string): string {
+    assertSegment('day', day);
+    return `IMPORTRUNS#${day}`;
+  },
+  /** Image address returned by a recent import (D-133): pk = householdPk, TTL 30 minutes. */
+  recipeImportImageSk(urlHash: string): string {
+    assertSegment('urlHash', urlHash);
+    return `IMPORTIMG#${urlHash}`;
+  },
   /** Cached smart-match result of a recipe (D-116): pk = householdPk, TTL 30 days. */
   recipeMatchCacheSk(recipeId: string): string {
     assertSegment('recipeId', recipeId);

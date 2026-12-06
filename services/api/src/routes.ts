@@ -16,6 +16,13 @@ import { createPlanRoutes } from './plan/routes';
 import { PlanRuleStore } from './plan/rules-store';
 import { PlanStore } from './plan/store';
 import { createRecipeRoutes, type Stage5Deps } from './recipes/routes';
+import {
+  createRecipeImportRoutes,
+  IMPORT_AI_TIMEOUT_MS,
+  type ImportDeps,
+} from './recipes/import/routes';
+import { createSafeGet, systemNetDeps } from './recipes/import/safe-fetch';
+import { ImportStore } from './recipes/import/store';
 import { RecipeStore } from './recipes/store';
 import { s3PhotoStore } from './recipes/photos';
 import { createStage2Routes, type Stage2Deps } from './stage2';
@@ -211,12 +218,32 @@ export function recipeMatchDepsFor(
   };
 }
 
+/** Recipe import from a website (D-133): shares the recipe store and the suggestions model. */
+export function importDepsFor(
+  db: Db,
+  stage3: Stage3Deps,
+  stage5: Stage5Deps,
+  origin: string,
+): ImportDeps {
+  return {
+    recipes: stage5.recipes,
+    store: new ImportStore(db),
+    get: createSafeGet(systemNetDeps),
+    ai: stage3.ai,
+    aiTimeoutMs: Math.min(stage3.aiTimeoutMs, IMPORT_AI_TIMEOUT_MS),
+    origin,
+    now: stage3.now,
+    ...(stage3.warn ? { warn: stage3.warn } : {}),
+  };
+}
+
 export function createRoutes(
   productDeps?: ProductDeps,
   stage2?: () => Stage2Deps,
   stage3?: () => Stage3Deps,
   stage4?: () => Stage4Deps,
   stage5?: () => Stage5Deps,
+  importer?: () => ImportDeps,
 ): RouteTable {
   const prod = lazyProd();
   const products = productDeps ?? productDepsFrom(prod);
@@ -234,9 +261,14 @@ export function createRoutes(
     stage5 ??
     (() =>
       (s5 ??= stage5DepsFor(prod().db, getStage2(), s3PhotoStore(requiredEnv('MEDIA_BUCKET')))));
+  let imp: ImportDeps | undefined;
+  const getImport =
+    importer ??
+    (() => (imp ??= importDepsFor(prod().db, getStage3(), getStage5(), originFromEnv())));
   return {
     ...baseRoutes,
     ...createRecipeRoutes(getStage5),
+    ...createRecipeImportRoutes(getImport),
     ...createPlanRoutes(() => {
       const s5d = getStage5();
       return { plan: s5d.plan, rules: s5d.planRules, recipes: s5d.recipes };

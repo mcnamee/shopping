@@ -27,6 +27,7 @@ export type ErrorCode =
   | 'VALIDATION'
   | 'CONFLICT'
   | 'RATE_LIMITED'
+  | 'IMPORT_FAILED'
   | 'INTERNAL';
 
 export interface ErrorResponse {

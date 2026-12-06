@@ -78,13 +78,15 @@ describe('Recipes list', () => {
     expect(cards()).toHaveLength(1);
   });
 
-  it('shows the empty state with Add recipe', async () => {
+  it('shows the empty state with New recipe and From a website', async () => {
     await recipes();
     const { body } = await callMock<RecipesResponse>('GET', '/recipes');
     for (const r of body.recipes) await callMock('DELETE', `/recipes/${r.id}`);
     window.dispatchEvent(new Event('visibilitychange'));
     expect(await screen.findByRole('heading', { name: 'No recipes yet' })).toBeVisible();
-    expect(screen.getAllByRole('button', { name: /Add recipe/ }).length).toBeGreaterThan(0);
+    expect(screen.getByRole('button', { name: /New recipe/ })).toBeVisible();
+    expect(screen.getByRole('button', { name: /From a website/ })).toBeVisible();
+    expect(screen.queryByText(/Mela/)).toBeNull();
   });
 });
 

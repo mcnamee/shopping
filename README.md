@@ -34,6 +34,7 @@ Trolley does the remembering for you. It knows what you buy, how much and how of
 - **Done means done** - the list archives itself when everything's ticked, and becomes history for next week's suggestions.
 
 **Add things from anywhere**
+- **Recipes from any website** - paste a link in Meals and Trolley reads the recipe, ingredient groups and photo into the editor for you to check before saving (Mela files import from Settings).
 - **Claude and ChatGPT** - "add tissues to my shopping list" adds the tissues you actually buy, using your templates and history.
 - **Siri** - "Hey Siri, Add to Trolley... milk and eggs".
 
@@ -80,7 +81,7 @@ Step-by-step instructions: **[docs/SETUP.md](docs/SETUP.md)**. To connect Claude
 |---|---|
 | [Setup](docs/SETUP.md) | One-off AWS and GitHub setup, custom domain, users |
 | [Connect assistants](docs/CONNECT.md) | Claude, ChatGPT and Siri |
-| [Recipes](docs/RECIPES.md) | Import from Mela, cooking view |
+| [Recipes](docs/RECIPES.md) | Add from a website, import from Mela, cooking view |
 | [Development](docs/DEVELOPMENT.md) | Repo layout, local dev, tests, the ALDI scraper |
 | [API reference](docs/api.md) | Every endpoint, including OAuth and MCP |
 | [Product spec](docs/PRODUCT_SPEC.md) | Goals, requirements and release stages |

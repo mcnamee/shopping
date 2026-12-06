@@ -10,3 +10,4 @@ package-lock.json
 .claude
 infra/test/fixtures
 services/scraper/test/fixtures
+services/api/src/recipes/import/fixtures/
