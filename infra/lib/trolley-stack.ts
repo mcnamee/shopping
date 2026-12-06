@@ -403,6 +403,10 @@ export class TrolleyStack extends Stack {
       ['/api/recipes', GET],
       ['/api/recipes', POST],
       ['/api/recipes/photo-upload', POST],
+      // Website import (D-117). Must match services/api/src/recipes/import/routes.ts. The
+      // literal paths win over /api/recipes/{recipeId}.
+      ['/api/recipes/import-url', POST],
+      ['/api/recipes/import-image', GET],
       ['/api/recipes/{recipeId}', GET],
       ['/api/recipes/{recipeId}', PUT],
       ['/api/recipes/{recipeId}', PATCH],

@@ -20,12 +20,15 @@ import type { ProductDeps } from '../products/routes';
 import { createRouter, type ApiEvent } from '../router';
 import {
   createRoutes,
+  importDepsFor,
   stage2DepsFor,
   stage3DepsFor,
   stage4DepsFor,
   stage5DepsFor,
 } from '../routes';
 import type { PhotoStore } from '../recipes/photos';
+import type { ImportDeps } from '../recipes/import/routes';
+import { SafeFetchError, type SafeGet } from '../recipes/import/safe-fetch';
 import type { AiTextModel } from '../suggestions/bedrock';
 import { fakeDynamo } from './fake-dynamo';
 
@@ -123,6 +126,8 @@ export interface SetupOptions {
   /** Suggestions AI model (default none: rules only). */
   ai?: AiTextModel | null;
   aiTimeoutMs?: number;
+  /** Recipe importer network (D-133); default: any fetch fails. Replace with `h.importGet`. */
+  importGet?: SafeGet;
   /** Extra catalogue products (Stage 4 resolution tests). */
   extraProducts?: CatalogueProduct[];
 }
@@ -181,6 +186,15 @@ export function setup(opts: SetupOptions = {}) {
     },
   };
   const stage5 = stage5DepsFor(db, stage2, photos);
+  let importGetFn: SafeGet =
+    opts.importGet ??
+    (async () => {
+      throw new SafeFetchError('FETCH_FAILED', 'no network in tests');
+    });
+  const importer: ImportDeps = {
+    ...importDepsFor(db, stage3, stage5, ORIGIN),
+    get: (url, o) => importGetFn(url, o),
+  };
   const handler = createHandler(
     createRouter(
       createRoutes(
@@ -189,6 +203,7 @@ export function setup(opts: SetupOptions = {}) {
         () => stage3,
         () => stage4,
         () => stage5,
+        () => importer,
       ),
     ),
   );
@@ -272,6 +287,10 @@ export function setup(opts: SetupOptions = {}) {
     warnings,
     call,
     custom,
+    /** Replace the importer's network (receives the address and fetch options). */
+    setImportGet: (fn: SafeGet) => {
+      importGetFn = fn;
+    },
     advance: (ms: number) => {
       clock += ms;
     },

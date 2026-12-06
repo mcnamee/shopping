@@ -41,6 +41,8 @@ import type {
   UpdateTemplateRequest,
   Recipe,
   RecipeInput,
+  RecipeImportRequest,
+  RecipeImportResponse,
   RecipePhotoUploadResponse,
   RecipesResponse,
   RecipeToListRequest,
@@ -242,6 +244,15 @@ export const deleteRecipe = (id: string) => api.delete<undefined>(`/recipes/${en
 /** Presigned POSTs for a new photo; send them with uploadRecipePhoto (./recipePhotos). */
 export const getRecipePhotoUpload = () =>
   api.post<RecipePhotoUploadResponse>('/recipes/photo-upload');
+/**
+ * Read a recipe from a website (D-117). Nothing is saved: open the editor with the draft.
+ * 422 IMPORT_FAILED (`reason`), 504 timeout, 429 RATE_LIMITED, 400 VALIDATION `url`.
+ */
+export const importRecipeFromUrl = (body: RecipeImportRequest, signal?: AbortSignal) =>
+  api.post<RecipeImportResponse>('/recipes/import-url', body, signal ? { signal } : {});
+/** The imported page's photo through the server (same safety rules); a Blob for the resizer. */
+export const getRecipeImportImage = (imageUrl: string, signal?: AbortSignal) =>
+  api.blob(`/recipes/import-image?url=${enc(imageUrl)}`, signal);
 /** Ingredient lines matched to the household's ALDI products (D-115); read-only. */
 export const matchRecipe = (id: string, refresh = false) =>
   api.post<RecipeMatchResponse>(`/recipes/${enc(id)}/match${refresh ? '?refresh=1' : ''}`);

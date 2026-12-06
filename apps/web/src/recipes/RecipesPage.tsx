@@ -1,13 +1,15 @@
 import { filterRecipes, type RecipeSummary } from '@trolley/core';
-import { ChefHat, FileUp, Plus, Search, Star, X } from 'lucide-react';
-import { useMemo, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { ChefHat, Globe, Plus, Search, SquarePen, Star, X } from 'lucide-react';
+import { useId, useMemo, useRef, useState } from 'react';
+import { useNavigate } from 'react-router';
 import { AppBarAction } from '../components/appBar';
 import { Button } from '../components/Button';
 import { EmptyView, ErrorView, Skeleton } from '../components/StateViews';
 import { useOnlineStatus } from '../lib/useOnlineStatus';
 import { useDelayedFlag } from '../search/hooks';
-import { ImportMelaSheet } from './ImportMelaSheet';
+import { BottomSheet } from '../components/BottomSheet';
+import { SheetHeader } from '../lists/ListSheets';
+import { ImportUrlSheet } from './ImportUrlSheet';
 import { RecipeThumbCard } from './RecipeCard';
 import { useRecipesQuery } from './data';
 import { PlanView } from '../plan/PlanView';
@@ -56,9 +58,7 @@ function RecipesList() {
   const [category, setCategory] = useState<string | undefined>();
   const [favourite, setFavourite] = useState(false);
   const all = query.data?.recipes;
-  const picker = useRef<HTMLInputElement>(null);
-  const [importFiles, setImportFiles] = useState<File[] | null>(null);
-  const pickFiles = () => picker.current?.click();
+  const [sheet, setSheet] = useState<'menu' | 'website' | null>(null);
 
   const categories = useMemo(() => {
     const seen = new Map<string, string>();
@@ -114,12 +114,12 @@ function RecipesList() {
         body="Add your favourite recipes and send ingredients to your list."
       >
         <Button onClick={add}>
-          <Plus aria-hidden className="h-5 w-5" />
-          Add recipe
+          <SquarePen aria-hidden className="h-5 w-5" />
+          New recipe
         </Button>
-        <Button variant="secondary" onClick={pickFiles}>
-          <FileUp aria-hidden className="h-5 w-5" />
-          Import from Mela
+        <Button variant="secondary" onClick={() => setSheet('website')}>
+          <Globe aria-hidden className="h-5 w-5" />
+          From a website
         </Button>
       </EmptyView>
     );
@@ -220,39 +220,75 @@ function RecipesList() {
 
   return (
     <div>
-      <input
-        ref={picker}
-        type="file"
-        multiple
-        hidden
-        data-testid="mela-file-input"
-        accept=".melarecipe,.melarecipes,application/zip,application/json"
-        aria-label="Choose Mela files"
-        onChange={(e) => {
-          const files = Array.from(e.target.files ?? []);
-          e.target.value = '';
-          if (files.length) setImportFiles(files);
-        }}
-      />
-      {importFiles && <ImportMelaSheet files={importFiles} onClose={() => setImportFiles(null)} />}
+      {sheet === 'menu' && (
+        <AddRecipeMenu
+          onNew={() => {
+            setSheet(null);
+            add();
+          }}
+          onWebsite={() => setSheet('website')}
+          onClose={() => setSheet(null)}
+        />
+      )}
+      {sheet === 'website' && <ImportUrlSheet onClose={() => setSheet(null)} />}
       <AppBarAction>
         <button
           type="button"
-          aria-label="Import from Mela"
-          onClick={pickFiles}
-          className="flex h-11 w-11 items-center justify-center rounded-sm"
-        >
-          <FileUp aria-hidden className="h-6 w-6" />
-        </button>
-        <Link
-          to="/recipes/new"
           aria-label="Add recipe"
+          aria-haspopup="dialog"
+          onClick={() => setSheet('menu')}
           className="-mr-2 flex h-11 w-11 items-center justify-center rounded-sm"
         >
           <Plus aria-hidden className="h-6 w-6" />
-        </Link>
+        </button>
       </AppBarAction>
       {body}
     </div>
+  );
+}
+
+/** The (+) menu: write a recipe, or read one from a website (D-133). */
+function AddRecipeMenu({
+  onNew,
+  onWebsite,
+  onClose,
+}: {
+  onNew: () => void;
+  onWebsite: () => void;
+  onClose: () => void;
+}) {
+  const headingId = useId();
+  const heading = useRef<HTMLHeadingElement>(null);
+  const rows = [
+    { label: 'New recipe', hint: 'Type it in yourself', Icon: SquarePen, onClick: onNew },
+    { label: 'From a website', hint: 'Paste a link', Icon: Globe, onClick: onWebsite },
+  ];
+  return (
+    <BottomSheet
+      labelledBy={headingId}
+      initialFocusRef={heading}
+      onClose={onClose}
+      header={
+        <SheetHeader id={headingId} title="Add a recipe" headingRef={heading} onClose={onClose} />
+      }
+    >
+      <ul className="pb-2">
+        {rows.map(({ label, hint, Icon, onClick }) => (
+          <li key={label} className="border-b border-border-subtle last:border-b-0">
+            <button
+              type="button"
+              onClick={onClick}
+              className="flex min-h-16 w-full items-center gap-3 rounded-sm text-left active:bg-accent-soft"
+            >
+              <Icon aria-hidden className="h-6 w-6 shrink-0" />
+              <span className="min-w-0 flex-1">
+                <span className="block text-lg">{label}</span>
+                <span className="block text-sm font-normal text-muted">{hint}</span>
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </BottomSheet>
   );
 }

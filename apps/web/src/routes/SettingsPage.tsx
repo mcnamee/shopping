@@ -2,13 +2,14 @@ import {
   ArrowUpDown,
   CalendarDays,
   ChevronRight,
+  FileUp,
   Loader2,
   LogOut,
   Mic,
   Plug,
   Tag,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { useAuth } from '../auth';
 import { Button } from '../components/Button';
@@ -16,6 +17,7 @@ import { ConfirmSheet } from '../components/ConfirmSheet';
 import { saveTextSize, readTextSize, TEXT_SIZES, type TextSize } from '../settings/textSize';
 import { useConnectedAppsQuery } from '../settings/hooks';
 import { useAisleOrderQuery, useUnitOverridesQuery } from '../lists/data';
+import { ImportMelaSheet } from '../recipes/ImportMelaSheet';
 
 /** /settings (docs/ux/app-shell.md section 3): account card + sign out with confirmation. */
 export function SettingsPage() {
@@ -23,6 +25,8 @@ export function SettingsPage() {
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [textSize, setTextSize] = useState<TextSize>(readTextSize);
+  const melaPicker = useRef<HTMLInputElement>(null);
+  const [melaFiles, setMelaFiles] = useState<File[] | null>(null);
   const aisle = useAisleOrderQuery();
   const units = useUnitOverridesQuery();
   const apps = useConnectedAppsQuery();
@@ -74,6 +78,41 @@ export function SettingsPage() {
           </li>
         ))}
       </ul>
+
+      <h2 className="mb-2 text-xs uppercase tracking-wide text-muted">Recipes</h2>
+      <ul className="mb-6 overflow-hidden rounded-md bg-surface">
+        <li>
+          <button
+            type="button"
+            onClick={() => melaPicker.current?.click()}
+            className="flex min-h-16 w-full items-center gap-3 px-4 text-left active:bg-accent-soft"
+          >
+            <FileUp aria-hidden className="h-6 w-6 shrink-0" />
+            <span className="min-w-0 flex-1">
+              <span className="block text-lg">Import recipes from Mela</span>
+              <span className="block text-sm font-normal text-muted">
+                Pick .melarecipe or .melarecipes files
+              </span>
+            </span>
+            <ChevronRight aria-hidden className="h-5 w-5 shrink-0 text-muted" />
+          </button>
+        </li>
+      </ul>
+      <input
+        ref={melaPicker}
+        type="file"
+        multiple
+        hidden
+        data-testid="mela-file-input"
+        accept=".melarecipe,.melarecipes,application/zip,application/json"
+        aria-label="Choose Mela files"
+        onChange={(e) => {
+          const files = Array.from(e.target.files ?? []);
+          e.target.value = '';
+          if (files.length) setMelaFiles(files);
+        }}
+      />
+      {melaFiles && <ImportMelaSheet files={melaFiles} onClose={() => setMelaFiles(null)} />}
 
       <h2 className="mb-2 text-xs uppercase tracking-wide text-muted">Connected apps</h2>
       <ul className="mb-6 overflow-hidden rounded-md bg-surface">

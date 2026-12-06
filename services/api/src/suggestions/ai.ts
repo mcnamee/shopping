@@ -15,6 +15,8 @@ const QTY_MIN_FACTOR = 0.5;
 const QTY_MAX_FACTOR = 2;
 
 export interface AiPrompt {
+  /** Output token cap; default AI_MAX_TOKENS (recipe import needs more). */
+  maxTokens?: number;
   system: string;
   user: string;
   /** Opaque key -> candidate index (keys never carry product ids or household data). */

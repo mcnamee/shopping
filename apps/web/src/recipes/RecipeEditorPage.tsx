@@ -2,8 +2,16 @@ import { useQueryClient } from '@tanstack/react-query';
 import { RECIPE_LIMITS, type Recipe, type RecipeInput } from '@trolley/core';
 import { Camera, CircleAlert, Loader2, Trash2, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { useBlocker, useNavigate, useParams } from 'react-router';
-import { ApiError, createRecipe, deleteRecipe, getRecipePhotoUpload, updateRecipe } from '../api';
+import { useBlocker, useLocation, useNavigate, useParams } from 'react-router';
+import {
+  ApiError,
+  createRecipe,
+  deleteRecipe,
+  getRecipeImportImage,
+  getRecipePhotoUpload,
+  updateRecipe,
+} from '../api';
+import type { ImportDraftState } from './ImportUrlSheet';
 import { Button } from '../components/Button';
 import { ConfirmSheet } from '../components/ConfirmSheet';
 import { PageHeader } from '../components/PageHeader';
@@ -50,6 +58,30 @@ const EMPTY: FormState = {
   notes: '',
   nutrition: '',
   sourceUrl: '',
+};
+
+/** An imported draft (D-133) as form state; nothing is saved until the person taps Save. */
+const fromDraft = (d: ImportDraftState['importDraft']['recipe']): FormState => ({
+  title: d.title,
+  description: d.description,
+  categories: d.categories,
+  yield: d.yield,
+  prepTime: d.prepTime,
+  cookTime: d.cookTime,
+  totalTime: d.totalTime,
+  ingredients: d.ingredients,
+  instructions: d.instructions,
+  notes: d.notes,
+  nutrition: d.nutrition,
+  sourceUrl: d.sourceUrl,
+});
+
+const hostOf = (url: string): string => {
+  try {
+    return new URL(url).hostname.replace(/^www\./, '');
+  } catch {
+    return '';
+  }
 };
 
 const fromRecipe = (r: Recipe): FormState => ({
@@ -265,11 +297,22 @@ export function RecipeEditorPage({ isNew = false }: { isNew?: boolean }) {
   const query = useRecipeQuery(id);
   const recipe = query.data;
   const showSkeleton = useDelayedFlag(!isNew && query.isPending, 150);
+  const location = useLocation();
+  // Opened from "From a website": the unsaved imported draft arrives as router state.
+  const imported = isNew
+    ? (location.state as Partial<ImportDraftState> | null)?.importDraft
+    : undefined;
+  const [importedDraft] = useState(imported);
 
-  const [form, setForm] = useState<FormState>(EMPTY);
+  const [form, setForm] = useState<FormState>(() =>
+    importedDraft ? fromDraft(importedDraft.recipe) : EMPTY,
+  );
   const [loadedVersion, setLoadedVersion] = useState<number | null>(null);
-  const [dirty, setDirty] = useState(false);
+  const [dirty, setDirty] = useState(!!importedDraft);
   const [photo, setPhoto] = useState<Photo>({ kind: 'keep' });
+  const [importPhoto, setImportPhoto] = useState<'loading' | 'failed' | null>(
+    importedDraft?.imageUrl ? 'loading' : null,
+  );
   const [errors, setErrors] = useState<Errors>({});
   const [saving, setSaving] = useState(false);
   const [banner, setBanner] = useState<string | null>(null);
@@ -295,6 +338,32 @@ export function RecipeEditorPage({ isNew = false }: { isNew?: boolean }) {
     [photo],
   );
 
+  // The imported page's photo comes through the server (no CORS), is resized like any
+  // picked photo and uploaded only when the person saves.
+  const importImage = importedDraft?.imageUrl ?? null;
+  useEffect(() => {
+    if (!importImage) return;
+    const ctl = new AbortController();
+    void (async () => {
+      try {
+        const blob = await getRecipeImportImage(importImage, ctl.signal);
+        const prepared = await prepareRecipePhoto(blob);
+        if (ctl.signal.aborted) return;
+        const preview = URL.createObjectURL(prepared.full);
+        // Not if the person already picked or removed a photo while this loaded.
+        setPhoto((cur) =>
+          cur.kind === 'keep'
+            ? { kind: 'new', prepared, preview }
+            : (URL.revokeObjectURL(preview), cur),
+        );
+        setImportPhoto(null);
+      } catch {
+        if (!ctl.signal.aborted) setImportPhoto('failed');
+      }
+    })();
+    return () => ctl.abort();
+  }, [importImage]);
+
   const blocker = useBlocker(
     ({ currentLocation, nextLocation }) =>
       dirtyRef.current && currentLocation.pathname !== nextLocation.pathname,
@@ -317,6 +386,7 @@ export function RecipeEditorPage({ isNew = false }: { isNew?: boolean }) {
 
   const pick = async (file: File | undefined) => {
     if (!file) return;
+    setImportPhoto(null);
     setPhotoBusy(true);
     setBanner(null);
     try {
@@ -480,6 +550,12 @@ export function RecipeEditorPage({ isNew = false }: { isNew?: boolean }) {
           void save();
         }}
       >
+        {importedDraft && (
+          <p className="rounded-sm bg-accent-soft px-3 py-2 text-base text-accent">
+            Imported from {hostOf(importedDraft.recipe.sourceUrl) || 'the website'}. Check the
+            details, then save.
+          </p>
+        )}
         <Fieldset title="Photo">
           <div className="relative overflow-hidden rounded-md bg-surface">
             {previewSrc ? (
@@ -491,6 +567,12 @@ export function RecipeEditorPage({ isNew = false }: { isNew?: boolean }) {
             ) : (
               <div className="flex aspect-video w-full items-center justify-center bg-accent-soft text-accent">
                 <ChefHat aria-hidden className="h-12 w-12" />
+              </div>
+            )}
+            {importPhoto === 'loading' && (
+              <div className="absolute inset-0 flex items-center justify-center bg-bg/60">
+                <Loader2 aria-hidden className="h-8 w-8 animate-spin text-accent" />
+                <span className="sr-only">Loading photo from the website</span>
               </div>
             )}
             {(saving || photoBusy) && photo.kind !== 'keep' && (
@@ -511,6 +593,11 @@ export function RecipeEditorPage({ isNew = false }: { isNew?: boolean }) {
             tabIndex={-1}
             onChange={(e) => void pick(e.target.files?.[0])}
           />
+          {importPhoto === 'failed' && (
+            <p role="status" className="text-sm text-muted">
+              Couldn't load the photo from the website. You can add one yourself.
+            </p>
+          )}
           <div className="flex gap-3">
             <Button
               variant="secondary"

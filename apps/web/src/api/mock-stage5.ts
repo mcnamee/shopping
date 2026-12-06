@@ -32,6 +32,8 @@ import {
   type LineInput,
   type Recipe,
   type ProductSummary,
+  type RecipeImportDraft,
+  type RecipeImportResponse,
   type RecipeMatchResponse,
   type RecipePhotoUploadResponse,
   type RecipesResponse,
@@ -44,6 +46,7 @@ import {
   clone,
   conflict,
   createList,
+  invalid,
   detail,
   json,
   MockFailure,
@@ -243,6 +246,44 @@ export interface MockMatchSource {
   search: (householdId: string, query: string) => Array<{ item: ProductSummary; score: number }>;
 }
 
+// ------------------------------------------------------------------ website import (D-117)
+
+/** A 16 x 12 PNG standing in for the imported page's photo. */
+const MOCK_IMPORT_IMAGE_PNG =
+  'iVBORw0KGgoAAAANSUhEUgAAABAAAAAMCAIAAADkharWAAABX0lEQVR42g3LMYrFIABAwT3iO5MQCAhBISgEBTEgBoK/sbKysrLyRJvp528J1sbaWZJ1sDTrZFnWxfKswLpZifWwXtaPvymYG3NnSubB1MyTaZkX0zMD82Ym5sN8mV8YgrExdoZkHAzNOBmWcTE8IzBuRmI8jJfxhS7oG32nS/pB1/STbukX3dMD/aYn+kN/6V9ogrbRdpqkHTRNO2mWdtE8LdBuWqI9tJf2hSqoG3WnSupB1dSTaqkX1VMD9aYm6kN9qV8ogrJRdoqkHBRNOSmWclE8JVBuSqI8lJfyhSzIG3knS/JB1uSTbMkX2ZMD+SYn8kN+yV+IgrgRd6IkHkRNPImWeBE9MRBvYiI+xJf4BSdwG27HSdyB07gTZ3EXzuMC7sYl3IN7cV8wArNhdozEHBiNOTEWc2E8JmBuTMI8mBfzBSVQG2pHSdSB0qgTZVEXyqMC6kYl1IN6UT/+AcsyMzBiQbA6AAAAAElFTkSuQmCC';
+const MOCK_IMPORT_IMAGE = 'https://mock.example.com/photos/chasseur.jpg';
+
+const mockImportDraft = (sourceUrl: string): RecipeImportDraft => ({
+  title: "JB's Chicken Chasseur",
+  description: 'A classic French dish of chicken cooked in a rich mushroom and tomato sauce.',
+  categories: ['Main', 'French'],
+  yield: 'Serves 4',
+  prepTime: '15 min',
+  cookTime: '45 min',
+  totalTime: '1 hr',
+  ingredients:
+    '4 chicken thighs, bone-in, skin on\n3 tbsp plain flour\n# Sauce Chasseur\n400g white mushrooms, sliced\n3 garlic cloves, finely minced\n1/4 cup brandy\n# For serving\nCreamy mashed potato',
+  instructions:
+    '# Chicken\n\nSeason and flour the chicken, then brown in oil and butter.\n\n# Chasseur sauce\n\nSaute the mushrooms and garlic, add the brandy, then simmer with the chicken for 30 minutes.',
+  notes: '1. Chicken - thighs stay juicy.',
+  nutrition: 'Calories: 854 kcal',
+  sourceUrl,
+});
+
+const sameAddress = (a: string, b: string): boolean => {
+  const norm = (u: string) =>
+    u
+      .replace(/^https?:\/\/(www\.)?/i, '')
+      .replace(/[?#].*$/, '')
+      .replace(/\/+$/, '')
+      .toLowerCase();
+  return norm(a) === norm(b);
+};
+
+function importFailed(status: number, reason: string, message: string): never {
+  throw new MockFailure(json(status, { code: 'IMPORT_FAILED', reason, message }));
+}
+
 export function createStage5MockRoutes(source: MockMatchSource) {
   return {
     // Read the household synchronously (the mock state rules), then match asynchronously.
@@ -273,6 +314,50 @@ export function createStage5MockRoutes(source: MockMatchSource) {
     'PUT /api/recipes/{recipeId}/match/choices': read((hh, { params }) => {
       findRecipe(hh, params.recipeId);
       return json(204, null);
+    }),
+    // Magic words in the address pick the outcome: blocked, norecipe, slow, nophoto, bad.
+    'POST /api/recipes/import-url': read((hh, { body }) => {
+      const o = (typeof body === 'object' && body !== null ? body : {}) as Record<string, unknown>;
+      let url = typeof o.url === 'string' ? o.url.trim() : '';
+      if (!url) invalid('Paste the web address of a recipe', 'url');
+      if (!/^[a-z][a-z0-9+.-]*:/i.test(url)) url = `https://${url}`;
+      if (!/^https?:\/\/[^/]+\.[^/]+/i.test(url)) {
+        invalid('Enter a web address starting with http:// or https://', 'url');
+      }
+      if (o.force !== true) {
+        const hit = recipesOf(hh).find((r) => r.sourceUrl && sameAddress(r.sourceUrl, url));
+        if (hit) {
+          return json(200, {
+            recipe: null,
+            imageUrl: null,
+            method: null,
+            duplicate: { id: hit.id, title: hit.title },
+          } satisfies RecipeImportResponse);
+        }
+      }
+      if (/blocked/i.test(url)) {
+        importFailed(422, 'SITE_BLOCKED', 'That website blocked us from reading the page.');
+      }
+      if (/norecipe/i.test(url))
+        importFailed(422, 'NO_RECIPE', "We couldn't find a recipe on that page");
+      if (/slow/i.test(url)) {
+        importFailed(
+          504,
+          'TIMEOUT',
+          'That website took too long to answer. Try again in a moment.',
+        );
+      }
+      return json(200, {
+        recipe: mockImportDraft(url),
+        imageUrl: /nophoto/i.test(url) ? null : MOCK_IMPORT_IMAGE,
+        method: 'jsonld',
+        duplicate: null,
+      } satisfies RecipeImportResponse);
+    }),
+    'GET /api/recipes/import-image': read((_hh, { url }) => {
+      if (url.searchParams.get('url') !== MOCK_IMPORT_IMAGE) return notFound();
+      const bytes = Uint8Array.from(atob(MOCK_IMPORT_IMAGE_PNG), (c) => c.charCodeAt(0));
+      return new Response(bytes, { status: 200, headers: { 'content-type': 'image/png' } });
     }),
     'GET /api/recipes': read((hh, { url }) => {
       const all = recipesOf(hh).map((r) => recipeSummary(view(r)));

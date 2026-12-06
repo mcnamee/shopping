@@ -164,11 +164,41 @@ test.describe('Recipes', () => {
     );
   });
 
+  test('add a recipe from a website: menu, URL sheet, prefilled editor with photo, save', async ({
+    page,
+  }) => {
+    await signInToShell(page);
+    await nav(page).getByRole('link', { name: 'Meals' }).click();
+    await page.getByRole('button', { name: 'Add recipe' }).click();
+    const menu = page.getByRole('dialog', { name: 'Add a recipe' });
+    await expect(menu.getByRole('button', { name: /New recipe/ })).toBeVisible();
+    await menu.getByRole('button', { name: /From a website/ }).click();
+    const sheet = page.getByRole('dialog', { name: 'Add from a website' });
+    await sheet.getByLabel('Recipe web address').fill('https://example.com/blocked');
+    await sheet.getByRole('button', { name: 'Import' }).click();
+    await expect(sheet.getByText('That website blocked us from reading the page.')).toBeVisible();
+    await expectTapTargets(page);
+    await sheet.getByLabel('Recipe web address').fill('https://www.example.com/chicken-chasseur/');
+    await sheet.getByRole('button', { name: 'Import' }).click();
+    await expect(page.getByLabel('Title')).toHaveValue("JB's Chicken Chasseur");
+    await expect(page.getByRole('img', { name: 'Recipe photo preview' })).toBeVisible();
+    await expectNoHorizontalScroll(page);
+    await page.screenshot({ path: `${SHOTS}/import-website-editor.png` });
+    await page.getByRole('button', { name: 'Save' }).click();
+    await expect(
+      page.getByRole('heading', { level: 1, name: "JB's Chicken Chasseur" }),
+    ).toBeVisible();
+    await expect(page.getByText('Sauce Chasseur')).toBeVisible();
+  });
+
   test('import a Mela zip: one new recipe with a photo, one duplicate skipped', async ({
     page,
   }) => {
     await signInToShell(page);
     await nav(page).getByRole('link', { name: 'Meals' }).click();
+    // Mela import lives in Settings now (D-117), not on the Meals screen.
+    await expect(page.getByRole('button', { name: /Mela/ })).toHaveCount(0);
+    await nav(page).getByRole('link', { name: 'Settings' }).click();
     await page
       .getByTestId('mela-file-input')
       .setInputFiles(
@@ -185,6 +215,7 @@ test.describe('Recipes', () => {
     await expect(sheet.getByText('Skipped duplicates: 1')).toBeVisible();
     await expect(sheet.getByText('Failed: 0')).toBeVisible();
     await sheet.getByRole('button', { name: 'Done' }).click();
+    await nav(page).getByRole('link', { name: 'Meals' }).click();
     await page.getByRole('link', { name: /Fixture lemon pasta/ }).click();
     await expect(
       page.getByRole('heading', { level: 1, name: 'Fixture lemon pasta' }),
@@ -202,13 +233,14 @@ test.describe('Recipes', () => {
   }) => {
     test.skip(!existsSync(REAL), 'real export not present');
     await signInToShell(page);
-    await nav(page).getByRole('link', { name: 'Meals' }).click();
+    await nav(page).getByRole('link', { name: 'Settings' }).click();
     await page.getByTestId('mela-file-input').setInputFiles(REAL);
     const sheet = page.getByRole('dialog');
     await sheet.getByRole('button', { name: 'Import 1' }).click();
     await expect(sheet.getByText('1 recipe imported')).toBeVisible();
     await expect(sheet.getByText("Photo couldn't be read")).toHaveCount(0);
     await sheet.getByRole('button', { name: 'Done' }).click();
+    await nav(page).getByRole('link', { name: 'Meals' }).click();
     await page.getByRole('link', { name: /Aussie-style beef/ }).click();
     await expect(page.getByText('Serves 10')).toBeVisible();
     await expect(page.getByText('**')).toHaveCount(0);

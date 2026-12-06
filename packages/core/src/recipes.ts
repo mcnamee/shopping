@@ -106,6 +106,58 @@ export interface RecipeInput {
   photoKey?: string | null;
 }
 
+/** POST /recipes/import-url (D-133). `force` skips the duplicate check ("Import anyway"). */
+export interface RecipeImportRequest {
+  url: string;
+  force?: boolean;
+}
+
+/** The imported fields, shaped like a RecipeInput without photo or favourite. */
+export interface RecipeImportDraft {
+  title: string;
+  description: string;
+  categories: string[];
+  yield: string;
+  prepTime: string;
+  cookTime: string;
+  totalTime: string;
+  ingredients: string;
+  instructions: string;
+  notes: string;
+  nutrition: string;
+  sourceUrl: string;
+}
+
+export type RecipeImportMethod = 'jsonld' | 'microdata' | 'ai';
+
+/**
+ * `recipe` is null only when `duplicate` is set and the page was not fetched (the web
+ * address is already a saved recipe's source). `imageUrl` is the page's photo address,
+ * to be fetched through GET /recipes/import-image?url=... (null: none found).
+ */
+export interface RecipeImportResponse {
+  recipe: RecipeImportDraft | null;
+  imageUrl: string | null;
+  method: RecipeImportMethod | null;
+  duplicate: { id: string; title: string } | null;
+}
+
+export type RecipeImportFailReason =
+  | 'NO_RECIPE'
+  | 'SITE_BLOCKED'
+  | 'ADDRESS_NOT_ALLOWED'
+  | 'TIMEOUT'
+  | 'FETCH_FAILED'
+  | 'TOO_LARGE'
+  | 'NOT_HTML';
+
+/** 422 (504 for TIMEOUT) IMPORT_FAILED body. */
+export interface RecipeImportErrorResponse {
+  code: 'IMPORT_FAILED';
+  reason: RecipeImportFailReason;
+  message: string;
+}
+
 export interface UpdateRecipeRequest extends RecipeInput {
   version: number;
 }
