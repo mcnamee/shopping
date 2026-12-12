@@ -43,6 +43,7 @@ import { EmptyView, ErrorView, Skeleton } from '../components/StateViews';
 import { useToast, useToastLift } from '../components/Toast';
 import { useOnlineStatus } from '../lib/useOnlineStatus';
 import { useDelayedFlag } from '../search/hooks';
+import { EstimateButton, EstimateSheet, useListEstimate } from './ListTotal';
 import { ModalError, QuantityModal, type QuantitySelection } from '../search/QuantityModal';
 import {
   ROLLBACK_MESSAGE,
@@ -167,7 +168,9 @@ export function ListPage() {
   const query = useListQuery(id, () => pollRef.current);
   const list = query.data;
   const active = list?.status === 'active';
-  const sheetOpen = sheet !== null || editing !== null;
+  const [totalInfo, setTotalInfo] = useState(false);
+  const totalButton = useRef<HTMLElement | null>(null);
+  const sheetOpen = sheet !== null || editing !== null || totalInfo;
   pollRef.current = active && !sheetOpen && !swiping;
   const aisle = useAisleOrder(active);
   const templates = useTemplatesQuery(sheet === 'template' || sheet === 'options');
@@ -191,6 +194,7 @@ export function ListPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [items, aisle, active, settled.size, [...settled.values()].join()]);
   const progress = progressOf(items);
+  const estimate = useListEstimate(items);
 
   // ---- new rows from the other phone: highlight and announce
   const seen = useRef<Set<string> | null>(null);
@@ -899,6 +903,16 @@ export function ListPage() {
             )}
             <span>{syncText}</span>
           </p>
+          {estimate && (
+            <EstimateButton
+              estimate={estimate}
+              readOnly={readOnly}
+              onOpen={(b) => {
+                totalButton.current = b;
+                setTotalInfo(true);
+              }}
+            />
+          )}
         </div>
       </PageHeader>
 
@@ -1121,6 +1135,13 @@ export function ListPage() {
           onClose={() => setSheet(null)}
           onAdded={suggestionsAdded}
           returnFocusRef={optionsButton}
+        />
+      )}
+      {totalInfo && estimate && (
+        <EstimateSheet
+          estimate={estimate}
+          onClose={() => setTotalInfo(false)}
+          returnFocusRef={totalButton}
         />
       )}
       {sheet === 'finish' && (

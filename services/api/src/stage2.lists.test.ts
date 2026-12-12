@@ -667,3 +667,18 @@ describe('products soft-removed from the catalogue (D-123)', () => {
     expect(put.status).toBe(404);
   });
 });
+
+describe('list detail: current prices (estimated total)', () => {
+  it('includes currentPriceCents from the catalogue for product lines, not for removed ones', async () => {
+    const list = await newList();
+    await add(list.id, MILK, 2, 'pack');
+    await add(list.id, BANANAS, 1.5, 'kg');
+    await add(list.id, ICE_CREAM, 1, 'pack');
+    removeProduct(h, ICE_CREAM);
+    const detail = await getList(list.id);
+    const price = (id: string) => detail.items.find((i) => i.id === id)?.currentPriceCents;
+    expect(price(`${MILK}~pack`)).toBe(100);
+    expect(price(`${BANANAS}~kg`)).toBe(100);
+    expect(price(`${ICE_CREAM}~pack`)).toBeUndefined();
+  });
+});

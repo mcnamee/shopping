@@ -539,3 +539,34 @@ describe('archived list (read-only)', () => {
     for (const bought of items.slice(0, -1)) expect(bought).toHaveTextContent(/^.*Bought\./);
   });
 });
+
+describe('estimated total', () => {
+  const estimateButton = () => screen.getByRole('button', { name: /^Est\. \$[\d,]+\.\d{2}/ });
+
+  it('shows the estimate under the title with the unpriced count and no remaining amount', async () => {
+    await shop();
+    const btn = estimateButton();
+    expect(btn.textContent).toMatch(/^Est\. \$[\d,]+\.\d{2}\s*· \d+ not priced$/);
+    expect(btn.textContent).not.toMatch(/left/);
+  });
+
+  it('opens an info sheet that explains the estimate and lists unpriced items', async () => {
+    await shop();
+    const btn = estimateButton();
+    fireEvent.click(btn);
+    const dialog = await screen.findByRole('dialog', { name: /Estimated total \$/ });
+    expect(within(dialog).getByText(/ALDI's website prices for your store/)).toBeTruthy();
+    expect(btn.textContent).toMatch(/· \d+ not priced/);
+    expect(within(dialog).getByRole('heading', { name: /Not priced \(\d+\)/ })).toBeTruthy();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Done' }));
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog', { name: /Estimated total/ })).toBeNull(),
+    );
+  });
+
+  it('labels the archived total "Est. total"', async () => {
+    await shop(ARCHIVED);
+    const btn = await screen.findByRole('button', { name: /^Est\. total \$/ });
+    expect(btn.textContent).not.toMatch(/left/);
+  });
+});

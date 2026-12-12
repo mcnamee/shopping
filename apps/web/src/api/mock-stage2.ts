@@ -24,6 +24,7 @@ import {
   defaultListName,
   editLine,
   groupsInOrder,
+  isCustomSku,
   isDefaultAisleOrder,
   isListComplete,
   isValidEntityId,
@@ -66,6 +67,7 @@ import {
   templatePreview,
   tooMuchMessage,
   type AisleOrderResponse,
+  type ListDetailItem,
   type BulkAddItemResult,
   type BulkAddItemsResponse,
   type BulkUndoResponse,
@@ -584,7 +586,11 @@ export function summary(hh: MockHousehold, l: MockList): ListSummary {
 
 export const detail = (hh: MockHousehold, l: MockList): ListDetail => ({
   ...summary(hh, l),
-  items: clone(l.items),
+  items: clone(l.items).map((item): ListDetailItem => {
+    if (item.kind === 'text' || isCustomSku(item.product.productId)) return item;
+    const price = products.find('', item.product.productId)?.price;
+    return price != null ? { ...item, currentPriceCents: price } : item;
+  }),
 });
 
 function templateView(hh: MockHousehold, t: MockTemplate): Template {
