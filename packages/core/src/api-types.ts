@@ -227,9 +227,15 @@ export interface ListSummary {
   version: number;
 }
 
+/** A list item on GET /api/lists/{id}, with the current catalogue price when known. */
+export type ListDetailItem = ListItem & {
+  /** Current catalogue price in AUD cents (per kg / L for loose produce); null/absent if unknown. */
+  currentPriceCents?: number | null;
+};
+
 export interface ListDetail extends ListSummary {
   /** Unsorted; group with groupForShop(items, aisleOrder). */
-  items: ListItem[];
+  items: ListDetailItem[];
 }
 
 /** GET /api/lists: active lists, "this week" first then newest. */

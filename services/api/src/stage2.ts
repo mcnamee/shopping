@@ -45,6 +45,9 @@ import {
   type UnitOverrideResponse,
   type UnitOverridesResponse,
   type UnitType,
+  isCustomSku,
+  type ListDetail,
+  type ListDetailItem,
 } from '@trolley/core';
 import { fail, json, readJsonBody, type HttpResult } from './http';
 import type { ListStore } from './lists/store';
@@ -253,8 +256,23 @@ export function createStage2Routes(getDeps: () => Stage2Deps): RouteTable {
     } satisfies CreateListResponse);
   }
 
+  /** Add the current catalogue price (cents) to each catalogue product line, for the estimate. */
+  async function withCurrentPrices(hh: string, list: ListDetail): Promise<ListDetail> {
+    const { resolveProduct } = getDeps();
+    const items = await Promise.all(
+      list.items.map(async (item): Promise<ListDetailItem> => {
+        if (item.kind === 'text' || isCustomSku(item.product.productId)) return item;
+        const p = await resolveProduct(hh, item.product.productId).catch(() => null);
+        return p?.price != null ? { ...item, currentPriceCents: p.price } : item;
+      }),
+    );
+    return { ...list, items };
+  }
+
   async function getList(req: AuthedRequest): Promise<HttpResult> {
-    return json(200, await getDeps().lists.detail(hhOf(req), entityId(req, 'listId')));
+    const hh = hhOf(req);
+    const list = await getDeps().lists.detail(hh, entityId(req, 'listId'));
+    return json(200, await withCurrentPrices(hh, list));
   }
 
   async function updateList(req: AuthedRequest): Promise<HttpResult> {
@@ -379,7 +397,9 @@ export function createStage2Routes(getDeps: () => Stage2Deps): RouteTable {
     const id = entityId(req, 'listId');
     const { lists } = getDeps();
     await lists.finish(hh, id);
-    return json(200, { list: await lists.detail(hh, id) } satisfies ListArchiveResponse);
+    return json(200, {
+      list: await withCurrentPrices(hh, await lists.detail(hh, id)),
+    } satisfies ListArchiveResponse);
   }
 
   async function reopenList(req: AuthedRequest): Promise<HttpResult> {
@@ -387,7 +407,9 @@ export function createStage2Routes(getDeps: () => Stage2Deps): RouteTable {
     const id = entityId(req, 'listId');
     const { lists, now } = getDeps();
     await lists.reopen(hh, id, (r) => canUndoArchive(r, now()));
-    return json(200, { list: await lists.detail(hh, id) } satisfies ListArchiveResponse);
+    return json(200, {
+      list: await withCurrentPrices(hh, await lists.detail(hh, id)),
+    } satisfies ListArchiveResponse);
   }
 
   async function history(req: AuthedRequest): Promise<HttpResult> {
