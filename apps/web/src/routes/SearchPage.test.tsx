@@ -33,6 +33,7 @@ vi.mock('../api', async (importOriginal) => {
       .fn()
       .mockResolvedValue({ userId: 'u1', email: 'alex@example.com', householdId: 'h1' }),
     getGroups: vi.fn().mockResolvedValue({ groups: DEFAULT_GROUPS }),
+    getSpecialBuys: vi.fn().mockResolvedValue({ campaigns: [] }),
     searchProducts: api.searchProducts,
     createCustomProduct: api.createCustomProduct,
     getLists: api.getLists,

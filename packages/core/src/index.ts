@@ -20,3 +20,4 @@ export * from './meal-plan';
 export * from './meal-plan-recurring';
 export * from './ics';
 export * from './list-total';
+export * from './special-buys';

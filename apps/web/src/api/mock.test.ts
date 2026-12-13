@@ -92,6 +92,18 @@ describe('mock product API', () => {
     ).toMatchObject({ code: 'VALIDATION', field: 'name' });
   });
 
+  it('serves sample Special Buys: one on sale now, then upcoming, all ALDI links', async () => {
+    const { status, body } = await call('/special-buys');
+    expect(status).toBe(200);
+    const campaigns = body.campaigns as Array<{ onSale: boolean; url: string; onSaleDate: string }>;
+    expect(campaigns.length).toBeGreaterThanOrEqual(2);
+    expect(campaigns[0]!.onSale).toBe(true);
+    expect(campaigns.some((c) => !c.onSale)).toBe(true);
+    for (const c of campaigns)
+      expect(c.url).toMatch(/^https:\/\/www\.aldi\.com\.au\/special-buys\//);
+    expect((await call('/special-buys', {}, null)).status).toBe(401);
+  });
+
   it('lists groups', async () => {
     const { body } = await call('/groups');
     expect((body.groups as unknown[]).length).toBe(16);

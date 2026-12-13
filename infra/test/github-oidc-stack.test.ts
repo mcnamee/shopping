@@ -113,6 +113,11 @@ describe('GithubOidcStack', () => {
           'ForAllValues:StringLike': { 'dynamodb:LeadingKeys': ['PRODUCT#*', 'SCRAPE#*'] },
         },
       }),
+      // Special Buys (D-134): PutItem only, SPECIALBUYS# partitions only.
+      expect.objectContaining({
+        Action: 'dynamodb:PutItem',
+        Condition: { 'ForAllValues:StringLike': { 'dynamodb:LeadingKeys': ['SPECIALBUYS#*'] } },
+      }),
     ]);
     expect(JSON.stringify(statements[0]!.Resource)).toContain(
       'table/TrolleyStack-Table123/index/GSI1',

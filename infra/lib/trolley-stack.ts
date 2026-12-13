@@ -366,6 +366,7 @@ export class TrolleyStack extends Stack {
       ['/api/products/{sku}', GET],
       ['/api/products/custom', POST],
       ['/api/groups', GET],
+      ['/api/special-buys', GET],
       // Stage 2 (docs/api.md). Must match services/api/src/stage2.ts.
       ['/api/templates', GET],
       ['/api/templates', POST],

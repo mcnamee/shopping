@@ -34,6 +34,39 @@ test.describe('Search tab', () => {
     await expectNoHorizontalScroll(page);
   });
 
+  test('initial state lists ALDI Special Buys: one on sale now, then upcoming, each opening ALDI in a new tab', async ({
+    page,
+  }) => {
+    await openSearch(page);
+    const section = page.getByRole('region', { name: 'Special Buys' });
+    await expect(section).toBeVisible();
+    const cards = section.getByRole('link');
+    expect(await cards.count()).toBeGreaterThanOrEqual(2);
+    await expect(cards.first()).toContainText('On sale now');
+    await expect(cards.last()).toContainText(/On sale (Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d{1,2} \w{3}/);
+    for (const card of await cards.all()) {
+      await expect(card).toHaveAttribute(
+        'href',
+        /^https:\/\/www\.aldi\.com\.au\/special-buys\/\d{4}-\d{2}-\d{2}$/,
+      );
+      await expect(card).toHaveAttribute('target', '_blank');
+      await expect(card).toHaveAttribute('rel', /noopener/);
+    }
+    // The prompt and the custom-item action stay below the section.
+    await expect(page.getByRole('heading', { name: 'Find your ALDI items' })).toBeVisible();
+    await expectNoSeriousAxeViolations(page);
+    await expectTapTargets(page);
+    await expectNoHorizontalScroll(page);
+  });
+
+  test('searching a product hides the Special Buys section', async ({ page }) => {
+    await openSearch(page);
+    await expect(page.getByRole('region', { name: 'Special Buys' })).toBeVisible();
+    await searchFor(page, 'milk');
+    await expect(page.getByRole('heading', { name: /milk/i, level: 3 }).first()).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Special Buys' })).toHaveCount(0);
+  });
+
   test('searching "milk" shows ALDI milk in a 2-column grid; axe, tap targets, no h-scroll', async ({
     page,
   }) => {

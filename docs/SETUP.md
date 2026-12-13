@@ -223,6 +223,23 @@ schedules 06:00 and 07:00 UTC and a first step lets through only the one that is
 Canberra (daylight saving handled). GitHub can start scheduled runs late; one delayed past
 6pm is skipped, so run it manually then.
 
+**Special Buys (D-134).** The same switch also runs `special-buys.yml` every day at about 6am
+Canberra time and at the end of the Friday scrape: one request for ALDI's Special Buys page,
+stored so the Products tab can show current and upcoming campaigns. It needs one extra
+permission on the fallback role (PutItem on `SPECIALBUYS#` items only). If you set the
+fallback role up before this change, redeploy it once from CloudShell (the role ARN and the
+GitHub variables stay the same; type `y` to confirm the IAM change):
+
+```bash
+cd ~/shopping && git pull && npm ci -w @trolley/infra && cd infra
+TABLE=$(aws cloudformation describe-stacks --stack-name TrolleyStack \
+  --query "Stacks[0].Outputs[?OutputKey=='TableName'].OutputValue" --output text)
+npx cdk deploy TrolleyGithubOidcStack -c scrapeFallbackTableName="$TABLE"
+# (add -c existingOidcProviderArn=... if you used it in step 2)
+```
+
+Test it: **Actions -> Special Buys (daily) -> Run workflow**, untick "Dry run".
+
 Test it: **Actions -> Scrape fallback (runner) -> Run workflow**, untick "Dry run". To
 switch back, delete `SCRAPE_FALLBACK_ENABLED` (the AWS schedule keeps running regardless;
 both are safe to run, they upsert the same items).

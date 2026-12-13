@@ -204,6 +204,7 @@ export function setup(opts: SetupOptions = {}) {
         () => stage4,
         () => stage5,
         () => importer,
+        () => ({ load: () => db.queryAll('SPECIALBUYS#current'), now }),
       ),
     ),
   );

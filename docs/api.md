@@ -130,6 +130,8 @@ Adding from the review sheet: send the ticked suggestions (with any edited qty/u
 | PUT `/settings/unit-overrides/{productId}` | `{ unit }` | `{ override }`; choosing the product's default unit removes it (`override: null`) |
 | DELETE `/settings/unit-overrides/{productId}` | | 204, 404 if none |
 
+`GET /special-buys` returns ALDI's Special Buys campaigns (D-134): `{ campaigns: [{ onSaleDate, title, imageUrl, url, onSale }] }`, on sale now first then upcoming by date, hidden 7 days after the on-sale date; the same for every household.
+
 `GET /groups` returns the household aisle order. `GET /products/search` and `GET /products/{sku}` return `unitType` with the household override applied and `defaultUnitType` (the product's own unit). A product removed from the catalogue (D-123, `discontinued: true`) is left out of search, matching, suggestions and adds (400), but `GET /products/{sku}` still returns it with `discontinued: true`.
 
 ## Chatbot connections (Stage 4)

@@ -131,6 +131,15 @@ export class GithubOidcStack extends Stack {
           },
         }),
       );
+      // Special Buys campaigns (D-134): PutItem only, on SPECIALBUYS# partitions only.
+      fallback.addToPolicy(
+        new iam.PolicyStatement({
+          sid: 'WriteSpecialBuysOnly',
+          actions: ['dynamodb:PutItem'],
+          resources: [tableArn],
+          conditions: { 'ForAllValues:StringLike': { 'dynamodb:LeadingKeys': ['SPECIALBUYS#*'] } },
+        }),
+      );
       new CfnOutput(this, 'ScrapeFallbackRoleArn', {
         value: fallback.roleArn,
         description: 'Set this as the AWS_SCRAPE_ROLE_ARN GitHub repository variable',

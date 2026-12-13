@@ -8,7 +8,11 @@ import {
   buildSearchIndex,
   customSummary,
   decodeCursor,
+  addDays,
   groupsInOrder,
+  selectSpecialBuys,
+  storeToday,
+  type SpecialBuysResponse,
   isDefaultGroupId,
   isUnitType,
   MAX_QUERY_LENGTH,
@@ -330,6 +334,42 @@ const productRoutes: Record<string, MockRoute> = {
   },
 };
 
+/** Sample ALDI Special Buys (D-134): the last, this and the next two Wed/Sat drops relative to today. */
+export function mockSpecialBuys(now: Date = new Date()): SpecialBuysResponse {
+  const today = storeToday(now);
+  const ordinal = (n: number) =>
+    `${n}${n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th'}`;
+  const months = [
+    'January',
+    'February',
+    'March',
+    'April',
+    'May',
+    'June',
+    'July',
+    'August',
+    'September',
+    'October',
+    'November',
+    'December',
+  ];
+  const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  const raw = [];
+  for (let i = -7; i <= 10; i++) {
+    const date = addDays(today, i);
+    const dow = new Date(`${date}T00:00:00Z`).getUTCDay();
+    if (dow !== 3 && dow !== 6) continue;
+    const d = new Date(`${date}T00:00:00Z`);
+    raw.push({
+      onSaleDate: date,
+      title: `${days[dow]} ${ordinal(d.getUTCDate())} ${months[d.getUTCMonth()]}`,
+      imageUrl: `https://dm.apac.cms.aldi.cx/is/image/aldiprodapac/mock-${date}?wid=720`,
+      url: `https://www.aldi.com.au/special-buys/${date}`,
+    });
+  }
+  return { campaigns: selectSpecialBuys(raw, today).slice(0, 4) };
+}
+
 /** Keyed like HTTP API route keys: "METHOD /api/path". */
 export const mockRoutes: Record<string, MockRoute> = {
   'GET /api/health': {
@@ -354,6 +394,10 @@ export const mockRoutes: Record<string, MockRoute> = {
     },
   },
   ...productRoutes,
+  'GET /api/special-buys': {
+    auth: true,
+    handler: () => json(200, mockSpecialBuys()),
+  },
   ...createStage2MockRoutes({
     find: findProduct,
     customs: (hh) => customsFor(hh).map(customSummary),
