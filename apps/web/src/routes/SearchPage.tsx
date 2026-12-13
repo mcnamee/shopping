@@ -13,6 +13,7 @@ import { useDebouncedValue, useDelayedFlag, useNearViewport } from '../search/ho
 import { ProductCard, ProductCardSkeleton } from '../search/ProductCard';
 import { QuantityModal, type QuantitySelection } from '../search/QuantityModal';
 import { SearchField } from '../search/SearchField';
+import { SpecialBuysSection } from '../search/SpecialBuys';
 import { ErrorState, InitialState, NoResultsState, OfflineState } from '../search/SearchStates';
 import { sessionTargets, type AddTarget } from '../search/target';
 import { useAddToTarget } from '../search/useAddToTarget';
@@ -269,7 +270,12 @@ export function SearchPage() {
 
   let body: React.ReactNode;
   if (!enabled) {
-    body = <InitialState onCustom={(b) => openCustom('', b)} />;
+    body = (
+      <>
+        <SpecialBuysSection />
+        <InitialState onCustom={(b) => openCustom('', b)} />
+      </>
+    );
   } else if (!online && !query.data) {
     body = <OfflineState online={online} hasPrevious={false} onRetry={retry} />;
   } else if (firstPageError) {

@@ -38,6 +38,11 @@ import { createShortcutRoutes, type ShortcutDeps } from './shortcuts/routes';
 import { ShortcutKeyStore } from './shortcuts/store';
 import { createCalendarRoutes } from './calendar/routes';
 import { CalendarFeedStore } from './calendar/store';
+import {
+  createSpecialBuysRoutes,
+  specialBuysLoader,
+  type SpecialBuysDeps,
+} from './special-buys/routes';
 
 export const baseRoutes: RouteTable = {
   'GET /api/health': {
@@ -244,6 +249,7 @@ export function createRoutes(
   stage4?: () => Stage4Deps,
   stage5?: () => Stage5Deps,
   importer?: () => ImportDeps,
+  specialBuys?: () => SpecialBuysDeps,
 ): RouteTable {
   const prod = lazyProd();
   const products = productDeps ?? productDepsFrom(prod);
@@ -275,6 +281,9 @@ export function createRoutes(
     }),
     ...createRecipeMatchRoutes(() => recipeMatchDepsFor(getStage3(), getStage5(), products)),
     ...createProductRoutes(products),
+    ...createSpecialBuysRoutes(
+      specialBuys ?? (() => ({ load: specialBuysLoader(prod().db), now: () => new Date() })),
+    ),
     ...createStage2Routes(getStage2),
     ...createSuggestionRoutes(getStage3),
     ...createOAuthRoutes(() => getStage4().oauth),

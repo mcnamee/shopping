@@ -93,3 +93,15 @@ jobs:
         env:
           TABLE_NAME: ${{ vars.TROLLEY_TABLE_NAME }}
         run: npm run scrape -w @trolley/scraper -- --trigger github-fallback
+
+      # Special Buys campaigns (D-134): one more page fetch, same role. The daily workflow
+      # special-buys.yml covers the other days.
+      - name: Special Buys
+        if: steps.guard.outputs.run == 'true' && env.DRY_RUN != 'true'
+        env:
+          TABLE_NAME: ${{ vars.TROLLEY_TABLE_NAME }}
+        run: npm run special-buys -w @trolley/scraper
+
+      - name: Special Buys (dry run)
+        if: steps.guard.outputs.run == 'true' && env.DRY_RUN == 'true'
+        run: npm run special-buys -w @trolley/scraper -- --dry-run

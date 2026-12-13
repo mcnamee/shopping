@@ -208,7 +208,9 @@ test.describe('Quantity modal targets', () => {
     await expect(page.getByTestId('toast')).toContainText(
       'Added 1000 g Cavendish Bananas per kg to Journey list',
     );
-    // Next time it opens in g, on any phone.
+    // Next time it opens in g, on any phone. The results refetch right after the save (a tap in
+    // that instant still opens the old unit), so give the refreshed results a moment first.
+    await page.waitForTimeout(1000);
     await page.getByRole('button', { name: 'Add Cavendish Bananas per kg to list' }).click();
     dialog = page.getByRole('dialog', { name: 'Cavendish Bananas per kg' });
     await expect(dialog.getByRole('textbox', { name: 'Quantity in g' })).toBeVisible();

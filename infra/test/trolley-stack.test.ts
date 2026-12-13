@@ -385,6 +385,7 @@ describe('TrolleyStack', () => {
       'GET /api/products/{sku}',
       'POST /api/products/custom',
       'GET /api/groups',
+      'GET /api/special-buys',
     ]) {
       template.hasResourceProperties('AWS::ApiGatewayV2::Route', {
         RouteKey: routeKey,

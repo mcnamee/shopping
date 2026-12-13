@@ -20,6 +20,7 @@ import type {
   CreateTemplateRequest,
   EditItemRequest,
   GroupsResponse,
+  SpecialBuysResponse,
   HistoryResponse,
   ListArchiveResponse,
   ListDetail,
@@ -101,6 +102,9 @@ export const getProduct = (sku: string) =>
   api.get<ProductDetailResponse>(`/products/${encodeURIComponent(sku)}`);
 
 export const getGroups = () => api.get<GroupsResponse>('/groups');
+
+/** ALDI Special Buys campaigns (D-134): on sale now first, then upcoming. */
+export const getSpecialBuys = () => api.get<SpecialBuysResponse>('/special-buys');
 
 export const createCustomProduct = (body: CreateCustomProductRequest) =>
   api.post<CreateCustomProductResponse>('/products/custom', body);

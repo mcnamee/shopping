@@ -6,7 +6,8 @@
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
-    "scrape": "tsx src/cli.ts"
+    "scrape": "tsx src/cli.ts",
+    "special-buys": "tsx src/special-buys-cli.ts"
   },
   "dependencies": {
     "@aws-sdk/client-dynamodb": "^3.1175.0",
